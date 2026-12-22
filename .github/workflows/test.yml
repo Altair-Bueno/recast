@@ -1,101 +1,98 @@
 name: Verify and test source
+
 on:
+  workflow_dispatch:
+  pull_request:
   push:
     branches:
-      - "**"
-  pull_request:
-    branches:
-      - "**"
+      - master
+      - main
+
+permissions:
+  contents: read
+
 env:
   CARGO_TERM_COLOR: always
+  MISE_TASK_RUN_AUTO_INSTALL: "false"
+
 jobs:
-  format:
-    strategy:
-      matrix:
-        toolchain:
-          - stable
-          # - beta
-          # - nightly
-        os:
-          - ubuntu-latest
-          # - windows-latest
-          # - macos-latest
-    runs-on: ${{ matrix.os }}
+  typos:
+    name: typos
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/cache@v3
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5.6.2
         with:
-          path: |
-            ~/.cargo/bin/
-            ~/.cargo/registry/index/
-            ~/.cargo/registry/cache/
-            ~/.cargo/git/db/
-            target/
-          key: ${{ runner.os }}-cargo
-      - uses: actions-rs/toolchain@v1
-        with:
-          toolchain: ${{ matrix.toolchain }}
-          override: true
-          components: rustfmt, clippy
-      - name: Check format
-        run: cargo fmt --all --check
-  test:
-    strategy:
-      matrix:
-        toolchain:
-          - stable
-          # - beta
-          # - nightly
-        os:
-          - ubuntu-latest
-          # - windows-latest
-          # - macos-latest
-    runs-on: ${{ matrix.os }}
+          install_args: typos
+      - run: mise run typos
+
+  oxfmt:
+    name: oxfmt
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/cache@v3
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5.6.2
         with:
-          path: |
-            ~/.cargo/bin/
-            ~/.cargo/registry/index/
-            ~/.cargo/registry/cache/
-            ~/.cargo/git/db/
-            target/
-          key: ${{ runner.os }}-cargo
-      - uses: actions-rs/toolchain@v1
+          install_args: aqua:oxc-project/oxc/oxfmt
+      - run: mise run check-oxfmt
+
+  rustfmt:
+    name: rustfmt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5.6.2
         with:
-          toolchain: ${{ matrix.toolchain }}
-          override: true
-          components: rustfmt, clippy
-      - name: Run tests
-        run: cargo test --all-features --all-targets --workspace
+          install_args: rust mr-boxington
+      - run: mise run check-rustfmt
+
   lint:
+    name: clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5.6.2
+        with:
+          install_args: rust mr-boxington
+      - run: mise run lint
+
+  deny:
+    name: cargo-deny
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5.6.2
+        with:
+          install_args: rust mr-boxington cargo-deny
+      - run: mise run deny
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         toolchain:
           - stable
-          # - beta
-          # - nightly
-        os:
-          - ubuntu-latest
-          # - windows-latest
-          # - macos-latest
-    runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/cache@v3
-        with:
-          path: |
-            ~/.cargo/bin/
-            ~/.cargo/registry/index/
-            ~/.cargo/registry/cache/
-            ~/.cargo/git/db/
-            target/
-          key: ${{ runner.os }}-cargo
-      - uses: actions-rs/toolchain@v1
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: ${{ matrix.toolchain }}
-          override: true
-          components: rustfmt, clippy
-      - name: Run linter
-        run: cargo clippy --all-features --all-targets --workspace
+      - run: cargo test --workspace --all-features --all-targets
+
+  ci-check:
+    name: Check all statuses are green
+    if: always()
+    needs:
+      - typos
+      - oxfmt
+      - rustfmt
+      - lint
+      - deny
+      - test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: re-actors/alls-green@v1.3.0
+        with:
+          jobs: ${{ toJSON(needs) }}

@@ -6,13 +6,13 @@ use std::error::Error;
 
 include!("src/cli.rs");
 
-const COMPLETITIONS_DIR: &str = "target/completitions";
+const COMPLETIONS_DIR: &str = "target/completions";
 
-fn gen_completitons() -> Result<(), Box<dyn Error>> {
-    _ = std::fs::create_dir(COMPLETITIONS_DIR);
+fn gen_completions() -> Result<(), Box<dyn Error>> {
+    _ = std::fs::create_dir(COMPLETIONS_DIR);
     let mut cmd = Config::command();
     for shell in Shell::value_variants() {
-        let path = generate_to(*shell, &mut cmd, "recast", COMPLETITIONS_DIR)?;
+        let path = generate_to(*shell, &mut cmd, "recast", COMPLETIONS_DIR)?;
         println!("cargo:warning=RECAST_{shell}={path:?}");
     }
     Ok(())
@@ -21,7 +21,7 @@ fn gen_completitons() -> Result<(), Box<dyn Error>> {
 fn main() -> Result<(), Box<dyn Error>> {
     println!("cargo::rerun-if-changed=src/cli.rs");
 
-    let res = gen_completitons();
+    let res = gen_completions();
     println!("cargo::warning=RECAST_GENCOMPL={res:?}");
 
     Ok(())
