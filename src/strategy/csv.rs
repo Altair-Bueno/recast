@@ -36,7 +36,7 @@ pub fn to_writer(w: impl Write, value: &Payload) -> Result<()> {
                 Some(Payload::Bool(x)) => write!(buf, "{x}")?,
                 Some(Payload::Number(x)) => write!(buf, "{x}")?,
                 _ => (),
-            };
+            }
             writer.write_field(&buf)?;
             buf.clear();
         }

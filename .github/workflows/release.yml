@@ -20,8 +20,8 @@ jobs:
           # - macos-latest
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/cache@v3
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/bin/
@@ -30,10 +30,9 @@ jobs:
             ~/.cargo/git/db/
             target/
           key: ${{ runner.os }}-cargo
-      - uses: actions-rs/toolchain@v1
+      - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: ${{ matrix.toolchain }}
-          override: true
           components: rustfmt, clippy
       - name: Publish on crates.io
         run: cargo publish
@@ -68,8 +67,8 @@ jobs:
             toolchain: stable
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/cache@v3
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/bin/
@@ -78,28 +77,26 @@ jobs:
             ~/.cargo/git/db/
             target/
           key: ${{ runner.os }}-cargo
-      - uses: actions-rs/toolchain@v1
+      - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: ${{ matrix.toolchain }}
-          override: true
           components: rustfmt, clippy
           target: ${{ matrix.target }}
       - name: Compile binaries
         run: cargo build --release --target ${{ matrix.target }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: recast-${{ matrix.target }}
           path: |
             target/${{ matrix.target }}/release/${{ matrix.binary }}
-            target/completitions/*
+            target/completions/*
       - name: Copy artifact
-        run:
-          cp target/${{ matrix.target }}/release/${{ matrix.binary }}
+        run: cp target/${{ matrix.target }}/release/${{ matrix.binary }}
           target/recast-${{ matrix.target }}
       - name: Release
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v3
         if: startsWith(github.ref, 'refs/tags/')
         with:
           files: |
             target/recast-${{ matrix.target }}
-            target/completitions/*
+            target/completions/*
